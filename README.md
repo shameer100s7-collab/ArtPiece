@@ -7,6 +7,10 @@ ArtPiece is a full-stack build of the supplied dark AI creative dashboard: a fix
 ---
 
 ## Screens
+| Artpiece live demo | 
+| --- | 
+| ![DEMO](docs/screenshots/docs/screenshots/Screen Recording 2026-12-17 205700.mp4) | 
+
 
 | Home | Generation workspace |
 | --- | --- |
