@@ -12,6 +12,10 @@
     "test": "npm run test --prefix server"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^26.6.12",
     "concurrently": "^9.1.2"
   },
   "engines": {
