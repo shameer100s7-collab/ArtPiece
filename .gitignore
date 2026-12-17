@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Builds
+client/dist/
+server/dist/
+*.tsbuildinfo
+
+# Local env files (never commit FAL_KEY)
+.env
+.env.*
+!.env.example
+*.local
+
+# Runtime data: per-browser store + mirrored media
+server/data/
+data/
+
+# Logs & OS cruft
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vercel/

@@ -1,0 +1,25 @@
+# Render blueprint for the ArtPiece API (Express + six direct fal model endpoints).
+# Deploy from the Render dashboard: New → Blueprint → pick this repository.
+# Render requires Node >= 22.22.0 for @fal-ai/client@1.11.0-alpha.4.
+services:
+  - type: web
+    name: artpiece-ai-api
+    runtime: node
+    region: oregon
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.0
+      - key: FAL_KEY
+        sync: false # set in the Render dashboard — never commit it
+      - key: CLIENT_ORIGIN
+        sync: false # your Vercel URL, e.g. https://artpiece-ai.vercel.app
+      # The free plan has an ephemeral filesystem: store.json and mirrored media
+      # reset on every deploy/restart. For durable history upgrade to a paid
+      # instance, attach a disk at /var/data, and set DATA_DIR=/var/data.
+      # - key: DATA_DIR
+      #   value: /var/data
