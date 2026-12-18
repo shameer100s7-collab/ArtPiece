@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
+import { config } from "../src/config.js";
 import { FalServiceError, MODEL_CATALOG, buildModelInput, imageDimensions, resolveModel } from "../src/falModels.js";
 import { isAllowedUploadMime, isSafeMediaFilename } from "../src/media.js";
 import { GenerationService, makeTitle } from "../src/service.js";
@@ -28,7 +29,10 @@ after(async () => {
 
 // These tests run without FAL_KEY. Every invalid request must be rejected by validation
 // *before* the server tries to talk to fal, so no network access is involved.
+// config.ts loads server/.env on import, so clear the already-captured key too: a
+// developer's real .env must never turn the missing-key unit test into a live fal call.
 delete process.env.FAL_KEY;
+config.falKey = "";
 
 function expectServiceError(
   fn: () => Promise<unknown>,

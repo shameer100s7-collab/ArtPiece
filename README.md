@@ -4,13 +4,13 @@
 
 ArtPiece is a full-stack build of the supplied dark AI creative dashboard: a fixed sidebar, an editorial hero with a glass prompt composer, featured model cards, creative tools, templates, a live generation workspace, conversation history, and a creations library. It is not a static mockup — every image and edit is submitted to a real fal model queue from the server, polled until terminal, and mirrored to local storage. When the server has no fal key, the UI says so and disables generation instead of pretending to work.
 
+**Quick links:** [Setup, environment variables & deployment](SETUP.md) · [One-page write-up](WRITEUP.md) · Live API: <https://artpiece-backend.onrender.com/api/health>
+
+> **Scope:** Version 1 is image-only. The six allowed endpoints generate and edit still images; video generation is intentionally excluded (the current fal key has no video access).
+
 ---
 
 ## Screens
-| Artpiece live demo | 
-| --- | 
-| ![DEMO](docs/screenshots/docs/screenshots/Screen Recording 2026-12-17 205700.mp4) | 
-
 
 | Home | Generation workspace |
 | --- | --- |
@@ -28,7 +28,7 @@ ArtPiece is a full-stack build of the supplied dark AI creative dashboard: a fix
 | --- |
 | ![Mobile workspace](docs/screenshots/mobile-workspace.jpg) |
 
-> These screenshots come from the browser QA pass on the final UI. The backend ran against a local QA stand-in for fal (fixture images in place of model output) so every queue, upload, reload, failure, and cancel path could be exercised without spending credits. No mock code ships in this repository, and live fal generations had not been run at build time; [Testing & QA](#testing--qa) explains exactly what was and was not verified.
+> These screenshots come from the browser QA pass on the final UI. The backend ran against a local QA stand-in for fal (fixture images in place of model output) so every queue, upload, reload, failure, and cancel path could be exercised without spending credits. No mock code ships in this repository. After delivery, live fal generations were confirmed working on localhost with a real `FAL_KEY`, and the deployed backend at <https://artpiece-backend.onrender.com> reports `ok: true` with `falConfigured: true` and all six models; [Testing & QA](#testing--qa) explains what was verified at each stage.
 
 ---
 
@@ -183,9 +183,11 @@ ArtPiece/
 │  │  └─ types.ts                 API/domain types
 │  ├─ tests/                      node:test suites (validation + live HTTP smoke tests)
 │  └─ data/                       Runtime only (git-ignored): store.json + media/
-├─ docs/screenshots/              README images
+├─ docs/screenshots/              README screenshots
 ├─ render.yaml                    Render blueprint for the API
 ├─ vercel.json                    Vercel build config for the client
+├─ SETUP.md                       Setup steps, env var names, Render + Vercel deploy
+├─ WRITEUP.md                     Assignment write-up (problems, features, V2, learnings)
 └─ package.json                   Root scripts (dev/build/typecheck/test)
 ```
 
@@ -305,7 +307,7 @@ npm test
 npm run build
 ```
 
-`npm test` runs 43 backend tests with `node:test` (compiled via `tsx`):
+`npm test` runs 43 backend tests with `node:test` (compiled via `tsx`). The suites are hermetic: the HTTP smoke test spawns the API with an empty `FAL_KEY`, and the unit suite clears the key loaded from `.env`, so a real `server/.env` never causes live fal calls during tests.
 
 - **Unit:** title truncation on word boundaries, every validation rule (prompt, mode, video rejection, task/mode pairing, aspect ratio, resolution, references, auto follow-ups), model allow-list and resolution (`resolveModel`), per-endpoint input mapping (`buildModelInput`), image dimension limits, upload MIME checks, media filename traversal guards, store round-trip/corruption recovery/dedupe, client isolation.
 - **HTTP smoke:** a real server process is spawned **without** `FAL_KEY`; tests assert health metadata (including the six-model list and absence of an `agent` field), 404s, malformed JSON → `400 INVALID_JSON`, origin allow-listing, client-id requirements, empty per-browser collections, upload guards (missing file, wrong type, >10 MB), 413/415/503 mapping, video/model validation errors, removed answer/enhance routes, media serving + download disposition, and that every valid generation request reaches the expected `503 FAL_KEY_MISSING` instead of a fake success.
@@ -323,13 +325,13 @@ The final interface was driven end to end in a headless browser at **1440×900, 
 - **Failure & cancel:** a failing prompt showed “Generation failed” with the error detail, kept the prompt, and raised an error toast — no fake success; a slow run was cancelled via `PUT` on the queue cancel URL and showed “Generation cancelled”.
 - **Catalog, tools, help:** the Model catalog lists all six endpoint ids; the Smart Edit tool runner opens with upload, instruction, and creation picker; Help explains setup and limits; mobile drawer, mobile workspace, and all viewports stay within the viewport width.
 
-**Honest note:** live fal generation has **not** been verified end to end because no working `FAL_KEY` was available in the build environment. The request bodies above were checked against the published OpenAPI schemas for all six endpoints (explicit `image_size` values are multiples of 16, ≤ 3840 px, ≤ 3:1, and within GPT Image 2’s pixel bounds), but real model availability, latency, and output quality depend on your fal account. With a valid key, the same UI calls the six real fal endpoints; the missing-key path was separately verified against the real API (503 `FAL_KEY_MISSING`, generation disabled in the UI).
+**Honest note:** at build time no working `FAL_KEY` was available, so live fal generation had **not** been run end to end; the request bodies above were checked against the published OpenAPI schemas for all six endpoints (explicit `image_size` values are multiples of 16, ≤ 3840 px, ≤ 3:1, and within GPT Image 2’s pixel bounds), and the missing-key path was verified against the real API (503 `FAL_KEY_MISSING`, generation disabled in the UI). **After delivery,** the owner added a real `FAL_KEY` and confirmed the image-only app worked on localhost, and the Render backend at <https://artpiece-backend.onrender.com/api/health> was verified returning `ok: true`, `falConfigured: true`, and the six-model list. Real model latency and output quality still depend on your fal account.
 
 ---
 
 ## Limitations
 
-- **Live fal outputs not yet verified here** (no working key at build time). The request schemas follow the published OpenAPI schemas for the six endpoints and fal queue URL validation is strict, but real model availability and generation quality depend on your fal account.
+- **Image-only V1.** Live fal outputs use the six image endpoints only; the current key has no video access, so video generation is excluded. Request schemas follow the published OpenAPI schemas for those six endpoints, and model availability, latency, and output quality depend on your fal account.
 - **Illustrative credits.** The sidebar “60 cr” chip is a static visual from the reference; billing is whatever fal charges your account. No credit accounting is implemented.
 - **Illustrative catalog art.** Model thumbnails are stock placeholder imagery, not outputs of those models.
 - **Single-instance JSON store.** Fine for an assignment/demo, but concurrent instances would race on `store.json`. No retention policy, pagination, or quota enforcement.
@@ -366,9 +368,9 @@ The final interface was driven end to end in a headless browser at **1440×900, 
 
 ### 2. Frontend → Vercel
 
-1. Import the repo in Vercel. The root `vercel.json` builds `client` and serves `client/dist`.
-2. Set `VITE_API_URL` to the Render service origin (no trailing slash). Do **not** add `FAL_KEY` here — it is server-side only.
-3. Deploy, then add the resulting domain to `CLIENT_ORIGIN` on Render and redeploy the API.
+1. Import the repo in Vercel with the **repo root** as root directory. The root `vercel.json` installs with `npm install --prefix client --include=dev` (so it works even when `client/package-lock.json` is not committed), builds `client`, and serves `client/dist`. See [SETUP.md §5](SETUP.md#5-deploy-the-frontend-to-vercel) if a build logs `npm ci ... only install with an existing package-lock.json`.
+2. Set `VITE_API_URL` to the Render service origin (no trailing slash), e.g. `https://artpiece-backend.onrender.com`. Do **not** add `FAL_KEY` here — it is server-side only.
+3. Deploy, then add the resulting frontend domain to `CLIENT_ORIGIN` on Render and redeploy the API.
 4. For Vercel preview deployments, add each preview origin to `CLIENT_ORIGIN` (or use a stable production alias). Setting `CLIENT_ORIGIN=*` disables the origin allow-list — acceptable only for a short-lived demo.
 
 ### 3. Smoke test after deploy
