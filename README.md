@@ -239,15 +239,15 @@ npm run preview --prefix client
 | --- | --- | --- | --- |
 | `FAL_KEY` | **Yes** for generation | — | fal API key. Server-side only, never exposed to the browser or committed. |
 | `PORT` | No | `8787` | API port. |
-| `CLIENT_ORIGIN` | In production | localhost origins | Extra allowed browser origins, comma-separated. `localhost:5173` and `:4173` are always allowed. |
+| `CLIENT_ORIGIN` | No | localhost + live Vercel origin | Extra allowed browser origins, comma-separated. `localhost:5173` / `:4173` and `https://artpiece-six.vercel.app` are built in. |
 | `DATA_DIR` | No | `server/data` | Where `store.json` and mirrored media live. Use a persistent disk in production. |
 | `FAL_REQUEST_TIMEOUT_MS` | No | `60000` | Timeout for a single fal queue HTTP call (submit / status / result). |
 
-### Client (`client/.env.local`, Vercel env)
+### Client (`client/.env.local`, `client/.env.production`, Vercel env)
 
 | Variable | Required | Default | Purpose |
 | --- | --- | --- | --- |
-| `VITE_API_URL` | In production | empty (proxy) | Absolute backend origin, e.g. `https://artpiece-api.onrender.com`. Empty in local dev. |
+| `VITE_API_URL` | No | production build: `https://artpiece-backend.onrender.com` (`client/.env.production`); dev: empty (proxy) | Absolute backend origin. Empty in local dev so Vite proxies `/api` and `/media` to `localhost:8787`; override in Vercel if the API moves. |
 
 ---
 
@@ -361,7 +361,7 @@ The final interface was driven end to end in a headless browser at **1440×900, 
 3. Build command: `npm ci --include=dev && npm run build`; start command: `npm start`; health check: `/api/health`.
 4. Set environment variables:
    - `FAL_KEY` — your fal key. Server-side env var only; never put it in client code or `VITE_*` variables.
-   - `CLIENT_ORIGIN` — your Vercel URL, e.g. `https://artpiece.vercel.app` (comma-separate multiple origins).
+   - `CLIENT_ORIGIN` — optional extra allowed browser origins, comma-separated (preview deployments). `https://artpiece-six.vercel.app` is already allowed by default.
    - `NODE_VERSION` — `22.22.0` (or newer).
 5. Deploy and confirm `GET https://<service>.onrender.com/api/health` returns `ok: true`, `falConfigured: true`, and the six-model `models` array.
 
@@ -370,9 +370,8 @@ The final interface was driven end to end in a headless browser at **1440×900, 
 ### 2. Frontend → Vercel
 
 1. Import the repo in Vercel with either Root Directory = `client` or the repo root; the committed `vercel.json` (also at `client/vercel.json`) auto-detects the working directory and builds `client/dist`. Clear any manual Build & Development overrides in Vercel settings. See [SETUP.md §5](SETUP.md#5-deploy-the-frontend-to-vercel) for the config and fixes for `npm ci`, `client/client/package.json`, and missing `../data/catalog` errors.
-2. Set `VITE_API_URL` to the Render service origin (no trailing slash), e.g. `https://artpiece-backend.onrender.com`. Do **not** add `FAL_KEY` here — it is server-side only.
-3. Deploy, then add the resulting frontend domain to `CLIENT_ORIGIN` on Render and redeploy the API.
-4. For Vercel preview deployments, add each preview origin to `CLIENT_ORIGIN` (or use a stable production alias). Setting `CLIENT_ORIGIN=*` disables the origin allow-list — acceptable only for a short-lived demo.
+2. The production build already points at the live API via `client/.env.production` (`VITE_API_URL=https://artpiece-backend.onrender.com`). To use a different API, set `VITE_API_URL` in the Vercel project env (no trailing slash) — host env overrides the committed default. Do **not** add `FAL_KEY` here; it is server-side only.
+3. Deploy. The live frontend origin `https://artpiece-six.vercel.app` is allowed by the backend's default origins; for preview deployments, add each preview origin to `CLIENT_ORIGIN` on Render and redeploy the API. Setting `CLIENT_ORIGIN=*` disables the origin allow-list — acceptable only for a short-lived demo.
 
 ### 3. Smoke test after deploy
 

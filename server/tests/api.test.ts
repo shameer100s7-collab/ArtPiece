@@ -153,6 +153,12 @@ describe("health & routing", () => {
 
     const local = await fetch(`${BASE}/api/health`, { headers: { Origin: "http://localhost:5173" } });
     assert.equal(local.status, 200);
+
+    const production = await fetch(`${BASE}/api/health`, {
+      headers: { Origin: "https://artpiece-six.vercel.app" },
+    });
+    assert.equal(production.status, 200);
+    assert.equal(production.headers.get("access-control-allow-origin"), "https://artpiece-six.vercel.app");
   });
 });
 

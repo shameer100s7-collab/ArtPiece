@@ -14,6 +14,8 @@ const defaultOrigins = [
   "http://127.0.0.1:5173",
   "http://localhost:4173",
   "http://127.0.0.1:4173",
+  // Deployed ArtPiece frontend on Vercel. Extra preview origins come from CLIENT_ORIGIN.
+  "https://artpiece-six.vercel.app",
 ];
 
 export const config = {

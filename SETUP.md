@@ -35,7 +35,7 @@ Copy-Item server/.env.example server/.env
 | --- | --- | --- | --- |
 | `FAL_KEY` | **Yes** (for generation) | — | fal API key. Server-side only; never exposed to the browser or committed. |
 | `PORT` | No | `8787` | Port the Express API listens on. |
-| `CLIENT_ORIGIN` | In production | localhost origins | Comma-separated extra browser origins allowed to call the API, e.g. your Vercel URL. `http://localhost:5173` and `:4173` are always allowed. |
+| `CLIENT_ORIGIN` | No | localhost + live Vercel origin | Comma-separated extra browser origins allowed to call the API (e.g. Vercel preview URLs). `http://localhost:5173` / `:4173` and `https://artpiece-six.vercel.app` are built in. |
 | `DATA_DIR` | No | `server/data` | Where `store.json` and mirrored media are written. Use a persistent disk path in production. |
 | `FAL_REQUEST_TIMEOUT_MS` | No | `60000` | Timeout for a single fal queue HTTP call (submit / status / result). |
 
@@ -45,11 +45,11 @@ Copy-Item server/.env.example server/.env
 FAL_KEY=fal_sk_your_key_here
 ```
 
-### Client — `client/.env.local` (local) or Vercel env (production)
+### Client — `client/.env.local` (local), `client/.env.production` (build default), or Vercel env
 
 | Variable | Required | Default | Purpose |
 | --- | --- | --- | --- |
-| `VITE_API_URL` | In production | empty (Vite proxy) | Absolute backend origin, e.g. `https://artpiece-backend.onrender.com`. Leave empty locally; Vite proxies `/api` and `/media` to `http://localhost:8787`. |
+| `VITE_API_URL` | No | production build: `https://artpiece-backend.onrender.com` (`client/.env.production`); dev: empty (Vite proxy) | Absolute backend origin. Leave empty locally so Vite proxies `/api` and `/media` to `http://localhost:8787`. A Vercel env var overrides the committed production default. |
 
 **Never put `FAL_KEY` in a `VITE_*` variable or any client file.** Anything prefixed with `VITE_` is bundled into the browser.
 
@@ -124,11 +124,9 @@ Expected: `ok: true`, `falConfigured: true`, and six entries in `models`.
    - **Root Directory = repo root:** the `client/package.json` test is true; commands target `client/` and copy the build to `dist/`.
    - Both flows were verified from a clean copy of the tracked files (install, TypeScript check, Vite build, `dist/index.html` emitted).
 2. In Vercel → **Settings → Build & Development Settings**, clear any manual Install/Build/Output overrides and keep Framework Preset `Vite`, so the committed config is used.
-3. Add the environment variable:
-   - `VITE_API_URL` = `https://artpiece-backend.onrender.com` (no trailing slash).
-4. Deploy. Copy the resulting frontend domain.
-5. Go back to Render → the API service → add that domain to `CLIENT_ORIGIN` (comma-separate multiple origins), then redeploy the API. Without this, the browser receives `403 ORIGIN_NOT_ALLOWED`.
-6. For Vercel preview deployments, add each preview origin to `CLIENT_ORIGIN`, or use a stable production alias.
+3. The production build is already wired to the Render API by the committed `client/.env.production` (`VITE_API_URL=https://artpiece-backend.onrender.com`). Optionally set `VITE_API_URL` in the Vercel project env to override it (no trailing slash).
+4. Deploy. The production frontend origin `https://artpiece-six.vercel.app` is allowed by the API's built-in defaults with no Render env change needed.
+5. For Vercel preview deployments, add each preview origin to `CLIENT_ORIGIN` on Render (comma-separated) and redeploy the API. Otherwise previews receive `403 ORIGIN_NOT_ALLOWED`.
 
 ### Fixing Vercel build errors
 
