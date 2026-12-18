@@ -109,35 +109,36 @@ Expected: `ok: true`, `falConfigured: true`, and six entries in `models`.
 
 ## 5. Deploy the frontend to Vercel
 
-1. Import the repo in Vercel. Keep the **root directory** as the repository root (do **not** set it to `client`).
-2. Vercel reads the root `vercel.json`:
+1. Import the repo in Vercel. Either **Root Directory** setting works — `client` (recommended) or the repo root — because the committed `vercel.json` (duplicated at `client/vercel.json`) detects where it is running:
 
    ```json
    {
      "framework": "vite",
-     "installCommand": "npm install --prefix client --include=dev --no-audit --no-fund",
-     "buildCommand": "npm run build --prefix client",
-     "outputDirectory": "client/dist"
+     "installCommand": "if [ -f client/package.json ]; then npm install --prefix client --include=dev --no-audit --no-fund; else npm install --include=dev --no-audit --no-fund; fi",
+     "buildCommand": "if [ -f client/package.json ]; then npm run build --prefix client && rm -rf dist && cp -r client/dist dist; else npm run build; fi",
+     "outputDirectory": "dist"
    }
    ```
 
+   - **Root Directory = `client`:** commands run inside `client/`; the `else` branches install and build the Vite app and emit `client/dist`.
+   - **Root Directory = repo root:** the `client/package.json` test is true; commands target `client/` and copy the build to `dist/`.
+   - Both flows were verified from a clean copy of the tracked files (install, TypeScript check, Vite build, `dist/index.html` emitted).
+2. In Vercel → **Settings → Build & Development Settings**, clear any manual Install/Build/Output overrides and keep Framework Preset `Vite`, so the committed config is used.
 3. Add the environment variable:
    - `VITE_API_URL` = `https://artpiece-backend.onrender.com` (no trailing slash).
 4. Deploy. Copy the resulting frontend domain.
 5. Go back to Render → the API service → add that domain to `CLIENT_ORIGIN` (comma-separate multiple origins), then redeploy the API. Without this, the browser receives `403 ORIGIN_NOT_ALLOWED`.
 6. For Vercel preview deployments, add each preview origin to `CLIENT_ORIGIN`, or use a stable production alias.
 
-### Fixing `npm ci` build errors on Vercel
+### Fixing Vercel build errors
 
-If Vercel shows:
+| Log shows | Cause | Fix |
+| --- | --- | --- |
+| `Could not read package.json: .../client/client/package.json` (`ENOENT`) | Root Directory is `client`, so the working directory is already `client/`; `--prefix client` then looks for `client/client`. | Use the updated `vercel.json` / `client/vercel.json` above (auto-detects), or set Root Directory to the repo root. |
+| `The npm ci command can only install with an existing package-lock.json` | The old `vercel.json` or a manual dashboard override ran `npm ci --prefix client`. | Clear dashboard overrides and use the committed config (`npm install`, not `npm ci --prefix`). |
+| `Cannot find module '../data/catalog'` (`TS2307`) | An old `data/` pattern in `.gitignore` also ignored `client/src/data/catalog.ts`, so it was missing from GitHub. | Fixed: runtime paths are anchored (`server/data/`, `/data/`) and `client/src/data/catalog.ts` is tracked. Make sure the commit includes it. |
 
-```text
-npm error The `npm ci` command can only install with an existing package-lock.json
-```
-
-the repo does not contain `client/package-lock.json` at that commit. The `vercel.json` in this project uses `npm install --prefix client` instead, which works with or without a committed lockfile. This exact install-and-build flow was verified from a clean copy with no `client/package-lock.json` (`138 packages` installed, Vite build succeeded).
-
-If you prefer reproducible `npm ci` builds, commit `client/package-lock.json` and change `installCommand` back to `npm ci --prefix client`. Do not commit `server/.env` or any file containing `FAL_KEY`.
+Do not commit `server/.env` or any file containing `FAL_KEY`.
 
 ---
 
@@ -163,7 +164,7 @@ If you prefer reproducible `npm ci` builds, commit `client/package-lock.json` an
 | Generate button disabled with a setup banner | The client cannot reach `/api/health` or the API reports `falConfigured: false`. Check `VITE_API_URL`, the Render service, and the key. |
 | Render API takes ~30–60 s to respond | Free instances spin down when idle; the first request wakes the service. |
 | History disappears after a Render redeploy | The free filesystem is ephemeral. Attach a disk and set `DATA_DIR`. |
-| Vercel build fails on `npm ci` | See section 5 — the included `vercel.json` already uses `npm install`. |
+| Vercel build fails on `npm ci` / `client/client/package.json` / missing `../data/catalog` | See section 5 — use the committed auto-detecting `vercel.json` and clear dashboard overrides. |
 
 ---
 

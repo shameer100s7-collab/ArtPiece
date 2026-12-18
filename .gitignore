@@ -15,8 +15,9 @@ server/dist/
 *.local
 
 # Runtime data: per-browser store + mirrored media
+# (Anchored paths only: client/src/data/ is source code, not runtime data.)
 server/data/
-data/
+/data/
 
 # Logs & OS cruft
 *.log

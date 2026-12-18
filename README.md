@@ -185,7 +185,8 @@ ArtPiece/
 │  └─ data/                       Runtime only (git-ignored): store.json + media/
 ├─ docs/screenshots/              README screenshots
 ├─ render.yaml                    Render blueprint for the API
-├─ vercel.json                    Vercel build config for the client
+├─ vercel.json                    Vercel build config (root dir `client` or repo root)
+├─ client/vercel.json             Same Vercel config for projects rooted at `client/`
 ├─ SETUP.md                       Setup steps, env var names, Render + Vercel deploy
 ├─ WRITEUP.md                     Assignment write-up (problems, features, V2, learnings)
 └─ package.json                   Root scripts (dev/build/typecheck/test)
@@ -368,7 +369,7 @@ The final interface was driven end to end in a headless browser at **1440×900, 
 
 ### 2. Frontend → Vercel
 
-1. Import the repo in Vercel with the **repo root** as root directory. The root `vercel.json` installs with `npm install --prefix client --include=dev` (so it works even when `client/package-lock.json` is not committed), builds `client`, and serves `client/dist`. See [SETUP.md §5](SETUP.md#5-deploy-the-frontend-to-vercel) if a build logs `npm ci ... only install with an existing package-lock.json`.
+1. Import the repo in Vercel with either Root Directory = `client` or the repo root; the committed `vercel.json` (also at `client/vercel.json`) auto-detects the working directory and builds `client/dist`. Clear any manual Build & Development overrides in Vercel settings. See [SETUP.md §5](SETUP.md#5-deploy-the-frontend-to-vercel) for the config and fixes for `npm ci`, `client/client/package.json`, and missing `../data/catalog` errors.
 2. Set `VITE_API_URL` to the Render service origin (no trailing slash), e.g. `https://artpiece-backend.onrender.com`. Do **not** add `FAL_KEY` here — it is server-side only.
 3. Deploy, then add the resulting frontend domain to `CLIENT_ORIGIN` on Render and redeploy the API.
 4. For Vercel preview deployments, add each preview origin to `CLIENT_ORIGIN` (or use a stable production alias). Setting `CLIENT_ORIGIN=*` disables the origin allow-list — acceptable only for a short-lived demo.
